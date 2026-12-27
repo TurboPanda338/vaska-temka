@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#123c3c"><link rel="icon" href="data:,"><meta name="game-version" content="2.8"><title>Васька и Тёмка · Утро дома</title>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#123c3c"><link rel="icon" href="data:,"><meta name="game-version" content="2.9"><title>Васька и Тёмка · Утро дома</title>
 <script>if(location.protocol==='https:'&&/tgWebApp/.test(location.href))document.write('<script src="https://telegram.org/js/telegram-web-app.js?65"><\/script>')</script>
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;overscroll-behavior:none;height:100%;overflow:hidden}body{--ink:#143e3d;--gold:#ffce72;--milk:#fff3db;--red:#c34432;color:var(--ink);font:650 16px/1.26 'Segoe UI',system-ui,sans-serif;background:radial-gradient(ellipse at 42% 28%,#386861,#102f32 77%);user-select:none;-webkit-user-select:none}
 [hidden]{display:none!important}main{position:absolute;inset:max(env(safe-area-inset-top),var(--top,0px)) max(env(safe-area-inset-right),var(--right,0px)) max(env(safe-area-inset-bottom),var(--bottom,0px)) max(env(safe-area-inset-left),var(--left,0px));display:grid;place-items:center;container-type:size}
@@ -372,9 +372,10 @@ function scene(g,bank,data,state,hint=true,zoom=1){
  const progress=(stage-start+(f+60)/(endFrame(state)+60))/len;
  const pan=place===0?progress:place===2?.52*progress:progress;
   roomArt(g,bank,place,-pan*555,-118,1455,480);roomDetails(g,state,place,pan);
+ const shift=camera(state);g.save();g.translate(shift,0);
  // Parquet in the running lane scrolls at the same speed as the paws.
  g.save();
- for(let n=0;n<3;n++){
+ for(let n=-1;n<2;n++){
  const off=distance%1120;
  g.save();g.translate(n*1120-off,0);
  if((Math.floor(distance/1120)+n)%2){g.translate(1120,0);g.scale(-1,1)}
@@ -409,7 +410,7 @@ function scene(g,bank,data,state,hint=true,zoom=1){
  const [a,b,c,d]=clips[i];g.drawImage(props,a,b,c,d,x-w/2,base-h,w,h)
  }
  function sprite(i,x,y,w,glow=false){
- if(x< -w||x>900+w)return;
+ if(x< -w-shift||x>900+w)return;
  if(i===3||i===5){
  const ww=i===3?117:132;
  shade(x,y-3,ww*.63,9,.58);shade(x,y-3,ww*.52,4,.93);
@@ -438,7 +439,7 @@ function scene(g,bank,data,state,hint=true,zoom=1){
  for(let k=0;k<extra(state);k++){
  const [id,...snacks]=row[2+k],top=329-heights[id],left=184+(45+54*k-f)*dx;
  const w=42*dx,cx=left+w/2;
- if(left>906||left+w<0)continue;
+ if(left>906||left+w< -shift)continue;
  shade(cx,330,w*.65,14,.5);
  if(id===1||id===4||id===5){shade(left+36,331,40,6,.55);shade(left+w-36,331,40,6,.55)}
  prop(id,cx,334,w,334-top+11);
@@ -457,7 +458,7 @@ function scene(g,bank,data,state,hint=true,zoom=1){
  g.fillStyle=active?'#128568':'#254937bb';
  g.beginPath();g.roundRect(laneStart,348,laneEnd-laneStart,8,4);g.fill();
  g.fillStyle='#33665d';g.font='600 17px Segoe UI, sans-serif';g.textAlign='center';
- if(chain(state))badge(552,318,'Ещё прыжок!','#18634d');else {if(kind===10&&x<900)badge(560,305,'↑ Наверх','#18634d');g.fillStyle='#a05233';g.beginPath();g.moveTo(x,345);g.lineTo(x-7,337);g.lineTo(x+7,337);g.fill() }
+ if(chain(state))badge(552-shift*.45,318,'Ещё прыжок!','#18634d');else {if(kind===10&&x<900)badge(560,305,'↑ Наверх','#18634d');g.fillStyle='#a05233';g.beginPath();g.moveTo(x,345);g.lineTo(x-7,337);g.lineTo(x+7,337);g.fill() }
  }
  if(stage===5)runBag(g,x,false,state);
  if(state.bag&&!state.id&&bank[9]){
@@ -465,7 +466,7 @@ function scene(g,bank,data,state,hint=true,zoom=1){
  pet(g,0,161,331-36*peek,1,.56,state.clock,1,.1+.9*peek,{ear:Math.sin(u*19),close:1-peek})
  }else cat(state.id,184,state.pose);
  if(stage===5){runBag(g,x,true,state)}else 
- if(x>=-110&&x<=1010&&kind===9){
+ if(x>=-110-shift&&x<=1010&&kind===9){
  shade(x+4,334,116*size,16*size,.25);
  shade(x,335,90*size,8*size,.28);
  g.save();g.translate(x,329);g.scale(size,size);
@@ -502,8 +503,9 @@ function scene(g,bank,data,state,hint=true,zoom=1){
  g.save();g.font='bold 20px Segoe UI, sans-serif';g.textAlign='center';const w=g.measureText(text).width+26;
  g.fillStyle=color;g.beginPath();g.roundRect(x-w/2,y-24,w,35,16);g.fill();g.fillStyle='#fff7e2';g.fillText(text,x,y);g.restore()
  }
+ g.restore();
  if(state.clock<state.until)badge(738,-51-(state.clock-state.until+.85)*19,state.notice,/−| -/.test(state.notice)?'#a33430':'#14534e');
- if(state.queued)badge(195,-64,'Следующий прыжок ✓','#18634d');
+ if(state.queued)badge(195+shift,-64,'Следующий прыжок ✓','#18634d');
  if(state.status==='win')badge(448,53,state.id&&!state.fish?'Мне нельзя, но очень хочется!':'Завтрак готов!','#164b44');
  if((stage===15||stage===21)&&f< -48){g.fillStyle='rgba(255,235,201,'+((-48-f)/12)+')';g.fillRect(0,-118,900,480)}
  if((stage===14||stage===20)&&f>endFrame(state)-12){g.fillStyle='rgba(255,235,201,'+((f-endFrame(state)+12)/12)+')';g.fillRect(0,-118,900,480)}
@@ -756,59 +758,91 @@ function pet(g,k,x,y,dir,z,t,clip,u=0,rx={}){
  animate(g,img,p,bank[2][k],t*72+k*237,!k,rx);
  g.restore()
 }
-// A passing lane is only available on a flat stretch. Its board is fixed to world coordinates.
+// Distances stay in track coordinates. Pan the foreground, including the floor,
+// so the slower runner remains visible without changing the player's hit tests.
 const strideUnit=.61*512/30;
-const backX=-134,frontX=538;
+const backX=-88,frontX=500;
+const canPass=i=>i>=0&&i<lastStage&&route[i].length===2&&![5,15,21].includes(i);
 function racePlan(){
- let next=0,front=false;
+ const chances=route.map((_,i)=>i).filter(canPass);
+ let next=chances[Math.floor(Math.random()*3)],front=false;
  return route.map((row,i)=>{
- const pass=i>=next&&row.length===2&&i!==5&&i!==lastStage&&i!==15&&i!==21;
- if(pass){front=!front;next=i+2+Math.floor(Math.random()*3)}
- return i>=29||front?frontX:backX
+  if(i===next){
+   front=!front;
+   // Randomise by available stretch instead of repeating the same room entrances.
+   const later=chances.filter(n=>n>=i+2&&n<=i+7&&n<29);
+   const roll=Math.random();
+   next=later[Math.min(later.length-1,roll<.29?0:roll<.63?1:roll<.88?2:3)]
+  }
+  return i>=29||front?frontX:backX
  })
 }
-function laneMix(f){
- const t=clamp((f+38)/100,0,1),r=.15;
- return (t<r?t*t/(2*r):t>1-r?1-r-(1-t)**2/(2*r):t-r/2)/(1-r)
-}
 function setupLane(s){
- if(!s.lanes){
- s.lanes=racePlan();
- // Restored checkpoints from 2.7 start a fresh leg on the same side.
- if(s.stage&&s.buddyX!=null&&(s.buddyX>184)!==(s.lanes[s.stage-1]>184))s.lanes=s.lanes.map(x=>x===backX?frontX:backX)
+ if(!s.lanes)s.lanes=racePlan();
+ // A 2.8 save stores old absolute lane positions.
+ if(!s.styles){
+  s.lanes=s.lanes.map(x=>x>184?frontX:backX);
+  s.styles=route.map(()=>Math.floor(Math.random()*12))
  }
 }
 function paceStep(s){
  setupLane(s);
  const i=s.stage;
- // Move an upcoming pass forward or postpone it only while its shelf is offscreen.
  if(s.f!==endFrame(s)-1)return;
- const side=s.touched&&[3,5].includes(obstacles[i])?frontX:s.loot?backX:null;
- if(side===null)return;
+ // Only adjust a still-invisible section, preserving both approach and exit.
+ const desired=s.touched&&[3,5].includes(obstacles[i])?frontX:s.loot?backX:null;
+ if(desired===null||s.styles[i]%3===0)return;
  let first=i+2;
- while(first<lastStage&&(route[first].length!==2||[5,15,21].includes(first)))first++;
- if(first>=lastStage)return;
+ while(first<28&&!canPass(first))first++;
+ if(first>=28)return;
  const legs=s.lanes.slice(),old=legs[first];
- // Preserve the rest of the schedule if the requested side is already planned.
- if(first>=28||side===old||legs[first-1]!==legs[first-2]||legs[first-1]!==old)return;
- if(legs[first+1]!==side&&legs[first+2]!==side)return;
- for(let j=first;j<legs.length&&legs[j]===old;j++)legs[j]=side;
+ if(desired===old||legs[first-1]!==legs[first-2]||legs[first-1]!==old)return;
+ if(legs[first+1]!==desired&&legs[first+2]!==desired)return;
+ for(let j=first;j<legs.length&&legs[j]===old;j++)legs[j]=desired;
  s.lanes=legs
 }
-function lane(s){
- const i=s.stage,from=s.lanes?.[i-1]??backX,to=s.lanes?.[i]??frontX;
- return {from,to,pass:from!==to}
+function lane(s,i=s.stage){
+ const from=s.lanes?.[i-1]??backX,to=s.lanes?.[i]??frontX,style=s.styles?.[i]??0;
+ return {from,to,pass:from!==to,style,i}
+}
+function laneMix(f,style){
+ const t=clamp((f+38-[0,-9,10,5][style%4])/[100,97,91,95][style%4],0,1),r=.16;
+ return (t<r?t*t/(2*r):t>1-r?1-r-(1-t)**2/(2*r):t-r/2)/(1-r)
+}
+function camera(s){
+ const {from,to}=lane(s);
+ const u=smooth((s.f+56)/136);
+ return 213*((from===backX?1-u:0)+(to===backX?u:0))
+}
+function ledges(l){
+ const {style,from,to}=l;
+ const y=30+(style%3)*5;
+ if(to<from)return [[-26,50,y]];
+ const mid=8+(style%4)*3;
+ if(style%3===0)return [[-26,mid-15,y+12],[mid+15,50,y]];
+ return [[-26,mid-22,y+6],[mid-4,mid+4,y-5],[mid+22,50,y+7]]
+}
+function overhead(f,l){
+ const boards=ledges(l);
+ let h=0,prev=-60;
+ for(let j=0;j<=boards.length;j++){
+  const [begin,end,top]=boards[j]||[84,84,282],height=282-top;
+  if(f<begin){
+   const u=clamp((f-prev)/(begin-prev),0,1),deck=h+(height-h)*smooth(u);
+   const boost=(j===0||j===boards.length)?32:(begin-prev>22?31:21);
+   return {air:true,arc:u,deck,rise:deck+boost*4*u*(1-u)}
+  }
+  if(f<=end)return {air:false,arc:0,deck:height,rise:height};
+  h=height;prev=end
+ }
+ return {air:false,arc:0,deck:0,rise:0}
 }
 function companionTrack(s){
- const {from,to,pass}=lane(s);
- const drift=pass||from===backX?0:(s.stage%2?-44:78)*Math.sin(Math.PI*(s.f+60)/(endFrame(s)+60))**2;
- const x=from+(to-from)*laneMix(s.f)+drift,ground=(s.travel+s.f+60)*strideUnit+x;
- if(pass){
- const up=clamp((s.f+60)/33,0,1),down=clamp((s.f-51)/33,0,1);
- const arc=up<1?up:down,deck=252*(smooth(up)-smooth(down));
- const rise=deck+33*4*arc*(1-arc);
- return {x,ground,rise,arc,air:arc>0&&arc<1,deck,pass,chase:false}
- }
+ const l=lane(s),{from,to,style,pass}=l;
+ const swing=Math.sin(Math.PI*(s.f+60)/(endFrame(s)+60))**2;
+ const drift=pass?0:(from===backX?[-6,8,12][style%3]:[-36,54,112,85][style%4])*swing;
+ const x=from+(to-from)*laneMix(s.f,style)+drift,ground=(s.travel+s.f+60)*strideUnit+x;
+ if(pass)return {x,ground,...overhead(s.f,l),pass,chase:false};
   // Locate the friend in track coordinates, including the previous and next rooms.
  let i=s.stage,f=s.f+(x-184)/strideUnit;
  while(i<lastStage&&f>endFrame({stage:i})){f-=endFrame({stage:i})+60;i++}
@@ -816,42 +850,63 @@ function companionTrack(s){
  let rise=0,arc=0,air=false,deck=0;
  const fly=(t,a,b,h)=>{air=true;arc=t;rise=a+(b-a)*smooth(t)+4*h*t*(1-t);deck=a+(b-a)*smooth(t)};
  const row=route[i],jump=({3:110,4:108,5:92,9:140})[row[0]];
- if(jump&&f>=12&&f<68)fly((f-12)/56,0,0,jump);
+ const span=x<0?45:56;if(jump&&f>=12&&f<12+span)fly((f-12)/span,0,0,jump);
  if(row.length>2){
   const first=heights[row[2][0]],last=heights[row.at(-1)[0]],end=78+54*(row.length-3);
   if(f>=10&&f<56)fly((f-10)/46,0,first,74);
   else if(f>=56&&f<end){
    if(row.length===4&&f>=77&&f<110)fly((f-77)/33,first,last,55);
    else deck=rise=f<110?first:last
-  }else if(f>=end&&f<end+41)fly((f-end)/41,last,0,50)
+  }else if(f>=end){const drop=x<0?33:41;if(f<end+drop)fly((f-end)/drop,last,0,50)}
  }
  return {x,ground,rise,arc,air,deck,chase:(s.stage===11||s.stage===28)&&x>300&&x<770}
 
+
 }
-function shelf(g,s,from,to){
- const at=f=>from+(to-from)*laneMix(f)+(f-s.f)*strideUnit;
- const left=at(-27)-95,right=at(51)+95;
- if(right<0||left>900)return;
- g.save();
- g.translate(0,21);const width=right-left;
- for(let x=left+48;x<right-16;x+=224){
- g.fillStyle='#885337';g.beginPath();g.moveTo(x,23);g.lineTo(x+38,23);g.lineTo(x,53);g.fill();
- g.fillStyle='#c7844b';g.fillRect(x-5,21,9,38)
+function shelf(g,f,l){
+ const {from,to,style,i}=l;
+ const at=t=>from+(to-from)*laneMix(t,style)+(t-f)*strideUnit;
+ const wood=[['#ffdda0','#c18149','#784023'],['#edc290','#ac663a','#623521'],['#ffdfac','#d99855','#88502e']][room(i)];
+ const fabric=['#6c9786','#ce7753','#849baf','#cba567'][style%4];
+ for(const [a,b,y] of ledges(l)){
+  const left=at(a)-69,right=at(b)+70,w=right-left;
+  if(right< -214||left>910)continue;
+  g.save();g.translate(left,y);
+  const pill=(x,t,width,height,r,color)=>{g.fillStyle=color;g.beginPath();g.roundRect(x,t,width,height,r);g.fill()};
+  const line=(x,y,x2,y2,stroke,w)=>{g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.strokeStyle=stroke;g.lineWidth=w;g.stroke()};
+  const under=g.createLinearGradient(0,8,0,44);
+  under.addColorStop(0,'#4e240e60');under.addColorStop(1,'#461f0a00');
+  pill(4,8,w-8,36,8,under);
+  const count=w>470?3:2;
+  for(let n=0;n<count;n++){
+   const x=45+(w-90)*n/(count-1),dir=n===count-1?-1:1;
+   g.save();g.translate(x,11);g.scale(dir,1);
+   pill(-5,0,13,39,4,wood[2]);pill(-6,1,10,37,3,wood[1]);
+   line(3,29,36,2,wood[2],8);line(2,27,34,1,wood[1],5);
+   dot(g,-1,32,1.8,1.8,'#643516');g.restore()
+  }
+  const edge=g.createLinearGradient(0,-2,0,17);
+  for(const [t,col] of [[0,wood[0]],[.29,wood[0]],[.42,wood[1]],[.83,wood[1]],[1,wood[2]]])edge.addColorStop(t,col);
+  pill(-2,-2,w+4,19,7,edge);
+  for(let x=14;x<w-52;x+=67){
+   const ly=8+Math.cos(x)*2;
+   line(x,ly,x+37,ly+.5,'#ffecbd63',1);
+   line(x+13,ly+3,x+43,ly+3,'#78320c38',1)
+  }
+  const inset=Math.min(46,w*.12);
+  pill(inset,-4,w-2*inset,8,4,fabric);
+  line(inset+3,-2,w-inset-3,-2,'#fffada75',1.5);
+  for(let x=inset+6;x<w-inset-3;x+=9)line(x,1,x+3,1,'#fff5ce92',1.3);
+  g.restore()
  }
- const shade=g.createLinearGradient(0,7,0,28);
- for(const [a,b] of [[0,'#ffdea0'],[.28,'#edb877'],[.36,'#bd7940'],[.84,'#ae632e'],[1,'#763c22']])shade.addColorStop(a,b);
- g.fillStyle=shade;g.beginPath();g.roundRect(left,7,width,21,7);g.fill();
- g.strokeStyle='#ffe2a975';g.lineWidth=1.5;g.beginPath();g.moveTo(left+7,18);g.lineTo(right-7,18);g.stroke();
- g.restore()
 }
 function companion(g,b,d,s){
  const {x,ground,arc,rise,chase,air,deck,pass}=companionTrack(s);
  for(let j=-1;j<=1;j++){
- const i=s.stage+j;if(i<0||i>lastStage)continue;
- const {from,to,pass:active}=lane({stage:i,lanes:s.lanes});
- if(active)shelf(g,{f:s.f+(j<0?endFrame({stage:i})+60:j>0?-endFrame(s)-60:0)},from,to)
+  const i=s.stage+j;if(i<0||i>lastStage)continue;
+  const l=lane(s,i);
+  if(l.pass)shelf(g,s.f+(j<0?endFrame({stage:i})+60:j>0?-endFrame(s)-60:0),l)
  }
- if(x< -142||x>1050)return;
  const z=.38,base=282+(pass?0:deck*.25),t=s.clock,k=1-s.id;
  shadow(g,x,base-deck+2,79-Math.max(0,rise-deck)*.2);
  pet(g,k,x,base-rise,1,z,t,air?-2:-1,air?19+38*arc:ground/(z*512/30),{ear:.27*Math.sin(t*5)});
@@ -1546,7 +1601,7 @@ function begin(){
 function ring(){if(called===null&&clock>=1.42){called=clock;fx.play(lastSpot.first?'t':'v',.76)}}
 function run(restore){
  change('run');s=restore?JSON.parse(JSON.stringify(profile.run)):trial(profile.cat);
- if(restore){profile.cat=s.id;setupLane(s)}else{press(s);s.lanes=racePlan()}
+ if(restore){profile.cat=s.id;setupLane(s)}else{press(s);setupLane(s)}
  checkpoint()
 }
 function finishRun(){
