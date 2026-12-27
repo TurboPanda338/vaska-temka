@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#123c3c"><link rel="icon" href="data:,"><meta name="game-version" content="2.7"><title>Васька и Тёмка · Утро дома</title>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#123c3c"><link rel="icon" href="data:,"><meta name="game-version" content="2.8"><title>Васька и Тёмка · Утро дома</title>
 <script>if(location.protocol==='https:'&&/tgWebApp/.test(location.href))document.write('<script src="https://telegram.org/js/telegram-web-app.js?65"><\/script>')</script>
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;overscroll-behavior:none;height:100%;overflow:hidden}body{--ink:#143e3d;--gold:#ffce72;--milk:#fff3db;--red:#c34432;color:var(--ink);font:650 16px/1.26 'Segoe UI',system-ui,sans-serif;background:radial-gradient(ellipse at 42% 28%,#386861,#102f32 77%);user-select:none;-webkit-user-select:none}
 [hidden]{display:none!important}main{position:absolute;inset:max(env(safe-area-inset-top),var(--top,0px)) max(env(safe-area-inset-right),var(--right,0px)) max(env(safe-area-inset-bottom),var(--bottom,0px)) max(env(safe-area-inset-left),var(--left,0px));display:grid;place-items:center;container-type:size}
@@ -756,33 +756,60 @@ function pet(g,k,x,y,dir,z,t,clip,u=0,rx={}){
  animate(g,img,p,bank[2][k],t*72+k*237,!k,rx);
  g.restore()
 }
-// Targets are chosen once per save. Chase velocity is bounded so that world distance never reverses.
+// A passing lane is only available on a flat stretch. Its board is fixed to world coordinates.
+const strideUnit=.61*512/30;
+const backX=-134,frontX=538;
 function racePlan(){
- let lead=1,left=0,goal;
+ let next=0,front=false;
  return route.map((row,i)=>{
-  if(left--<=0){goal=lead>0?435+Math.random()*420:-95-Math.random()*130;lead*=-1;left=1+Math.floor(Math.random()*3)}
-  return i===5?-180:i===lastStage?395:goal
+ const pass=i>=next&&row.length===2&&i!==5&&i!==lastStage&&i!==15&&i!==21;
+ if(pass){front=!front;next=i+2+Math.floor(Math.random()*3)}
+ return i>=29||front?frontX:backX
  })
 }
-const strideUnit=.61*512/30;
+function laneMix(f){
+ const t=clamp((f+38)/100,0,1),r=.15;
+ return (t<r?t*t/(2*r):t>1-r?1-r-(1-t)**2/(2*r):t-r/2)/(1-r)
+}
+function setupLane(s){
+ if(!s.lanes){
+ s.lanes=racePlan();
+ // Restored checkpoints from 2.7 start a fresh leg on the same side.
+ if(s.stage&&s.buddyX!=null&&(s.buddyX>184)!==(s.lanes[s.stage-1]>184))s.lanes=s.lanes.map(x=>x===backX?frontX:backX)
+ }
+}
 function paceStep(s){
+ setupLane(s);
  const i=s.stage;
- if(!s.paces)s.paces=racePlan();
- const stumble=s.touched&&[3,5].includes(obstacles[i]);
- const momentum=stumble?160:s.platform>=0?-112:s.combo>0?-78:0;
- const gap=s.paces[i]+momentum;
- let x=s.buddyX??36,v=s.buddyV||0;
- // Set up a pass on the flat approach, away from simultaneous takeoffs.
- const passing=(x-184)*(gap-184)<0;
- const wait=passing&&s.f>=-8&&i!==lastStage&&Math.abs(x-184)>117;
- const aim=wait?184+Math.sign(x-184)*220:gap;
- const wish=clamp((aim-x)*.022,-5.7,5.7);
- v+=clamp(wish-v,-.14,.14);
- s.buddyX=x+v;s.buddyV=v
+ // Move an upcoming pass forward or postpone it only while its shelf is offscreen.
+ if(s.f!==endFrame(s)-1)return;
+ const side=s.touched&&[3,5].includes(obstacles[i])?frontX:s.loot?backX:null;
+ if(side===null)return;
+ let first=i+2;
+ while(first<lastStage&&(route[first].length!==2||[5,15,21].includes(first)))first++;
+ if(first>=lastStage)return;
+ const legs=s.lanes.slice(),old=legs[first];
+ // Preserve the rest of the schedule if the requested side is already planned.
+ if(first>=28||side===old||legs[first-1]!==legs[first-2]||legs[first-1]!==old)return;
+ if(legs[first+1]!==side&&legs[first+2]!==side)return;
+ for(let j=first;j<legs.length&&legs[j]===old;j++)legs[j]=side;
+ s.lanes=legs
+}
+function lane(s){
+ const i=s.stage,from=s.lanes?.[i-1]??backX,to=s.lanes?.[i]??frontX;
+ return {from,to,pass:from!==to}
 }
 function companionTrack(s){
- const x=s.buddyX??36,ground=(s.travel+s.f+60)*strideUnit+x;
- // Locate the friend in track coordinates, including the previous and next rooms.
+ const {from,to,pass}=lane(s);
+ const drift=pass||from===backX?0:(s.stage%2?-44:78)*Math.sin(Math.PI*(s.f+60)/(endFrame(s)+60))**2;
+ const x=from+(to-from)*laneMix(s.f)+drift,ground=(s.travel+s.f+60)*strideUnit+x;
+ if(pass){
+ const up=clamp((s.f+60)/33,0,1),down=clamp((s.f-51)/33,0,1);
+ const arc=up<1?up:down,deck=252*(smooth(up)-smooth(down));
+ const rise=deck+33*4*arc*(1-arc);
+ return {x,ground,rise,arc,air:arc>0&&arc<1,deck,pass,chase:false}
+ }
+  // Locate the friend in track coordinates, including the previous and next rooms.
  let i=s.stage,f=s.f+(x-184)/strideUnit;
  while(i<lastStage&&f>endFrame({stage:i})){f-=endFrame({stage:i})+60;i++}
  while(i>0&&f< -60){i--;f+=endFrame({stage:i})+60}
@@ -799,11 +826,33 @@ function companionTrack(s){
   }else if(f>=end&&f<end+41)fly((f-end)/41,last,0,50)
  }
  return {x,ground,rise,arc,air,deck,chase:(s.stage===11||s.stage===28)&&x>300&&x<770}
+
+}
+function shelf(g,s,from,to){
+ const at=f=>from+(to-from)*laneMix(f)+(f-s.f)*strideUnit;
+ const left=at(-27)-95,right=at(51)+95;
+ if(right<0||left>900)return;
+ g.save();
+ g.translate(0,21);const width=right-left;
+ for(let x=left+48;x<right-16;x+=224){
+ g.fillStyle='#885337';g.beginPath();g.moveTo(x,23);g.lineTo(x+38,23);g.lineTo(x,53);g.fill();
+ g.fillStyle='#c7844b';g.fillRect(x-5,21,9,38)
+ }
+ const shade=g.createLinearGradient(0,7,0,28);
+ for(const [a,b] of [[0,'#ffdea0'],[.28,'#edb877'],[.36,'#bd7940'],[.84,'#ae632e'],[1,'#763c22']])shade.addColorStop(a,b);
+ g.fillStyle=shade;g.beginPath();g.roundRect(left,7,width,21,7);g.fill();
+ g.strokeStyle='#ffe2a975';g.lineWidth=1.5;g.beginPath();g.moveTo(left+7,18);g.lineTo(right-7,18);g.stroke();
+ g.restore()
 }
 function companion(g,b,d,s){
- const {x,ground,arc,rise,chase,air,deck}=companionTrack(s);
+ const {x,ground,arc,rise,chase,air,deck,pass}=companionTrack(s);
+ for(let j=-1;j<=1;j++){
+ const i=s.stage+j;if(i<0||i>lastStage)continue;
+ const {from,to,pass:active}=lane({stage:i,lanes:s.lanes});
+ if(active)shelf(g,{f:s.f+(j<0?endFrame({stage:i})+60:j>0?-endFrame(s)-60:0)},from,to)
+ }
  if(x< -142||x>1050)return;
- const z=.403,base=282+deck*.25-12*(1-smooth(clamp(Math.abs(x-184)/178,0,1))),t=s.clock,k=1-s.id;
+ const z=.38,base=282+(pass?0:deck*.25),t=s.clock,k=1-s.id;
  shadow(g,x,base-deck+2,79-Math.max(0,rise-deck)*.2);
  pet(g,k,x,base-rise,1,z,t,air?-2:-1,air?19+38*arc:ground/(z*512/30),{ear:.27*Math.sin(t*5)});
  if(chase&&s.f>=-32&&s.f<20&&!s.queued)paw(g,x,Math.max(58,base-rise-123),19)
@@ -1346,61 +1395,117 @@ const runSet=[...common,...jumpFrames,'pic3-0','pic3-1','pic3-2','cat4-0'];
 const walkSet=[...common,...jumpFrames,'cat9-210','cat10-210','cat9-92','cat10-92','pic3-0','pic3-1','pic3-2','pic3-5'];
 const mealSet=['pic3-0','pic3-3','pic2-0','pic2-1',...jumpFrames,'cat5-0','cat6-0','cat7-0','cat8-0'];
 const startRoom=[...common,...jumpFrames,'cat9-210','cat10-210'];
-const packs={startRoom,poses:['cat9-92','cat10-92'],kitchen:['pic3-0','pic3-1'],others:['pic3-5'],hall:['pic3-2','pic3-5'],wake:common,two:[...common,...jumpFrames],run:runSet,walk:walkSet,meal:mealSet,base:[...walkSet,'pic3-3']};
+const packs={entry:['preview'],startRoom,poses:['cat9-92','cat10-92'],kitchen:['pic3-0','pic3-1'],others:['pic3-5'],hall:['pic3-2','pic3-5'],wake:common,two:[...common,...jumpFrames],run:runSet,walk:walkSet,meal:mealSet,base:[...walkSet,'pic3-3']};
 function drawSprite(g,f,x,y,w,h){g.drawImage(f.img,f.x,f.y,f.w,f.h,x,y,w,h)}
 function loadGroup(i){return Promise.all(Object.keys(manifest).filter(n=>manifest[n].i===i).map(loadPiece))}
+// A single request for all the poses needed to walk, switch cats, jump and turn.
+// Decoding happens off the active scene. Never replace a full-resolution sheet with a preview.
+const previewParts=[["pic3-4",78668,0.7599681020733652,0.7599681020733652],["pic3-6",27724,0.5997023809523809,0.5982142857142857],["pic2-0",24010,0.600609756097561,0.6],["pic2-1",24320,0.600609756097561,0.6],["cat9-0",165338,0.45,0.45023696682464454],["cat10-0",164236,0.45,0.45023696682464454],["cat9-210",214740,0.4500805152979066,0.45010288065843623],["cat10-210",218394,0.4500805152979066,0.45010288065843623],["cat0-0",159496,0.45002145002145,0.44991789819376027],["cat1-0",159698,0.45002145002145,0.44991789819376027]];
+manifest.preview={file:'room28.bin',size:previewParts.reduce((n,p)=>n+p[1],0)};
+const completeRoom=()=>startRoom.every(k=>ready.has(k));
+async function decodePreview(blob,signal){
+ let pos=0;
+ const decoded=await Promise.all(previewParts.map(async ([key,len,sx,sy])=>{
+ const part=blob.slice(pos,pos+len,'image/webp');pos+=len;
+ const img=new Image(),url=URL.createObjectURL(part);
+ try{await new Promise((ok,no)=>{img.onload=ok;img.onerror=()=>no(Error('preview '+key));img.src=url})}
+ finally{URL.revokeObjectURL(url)}
+ return {key,img,sx,sy}
+ }));
+ if(signal.aborted)return;
+ for(const {key,img,sx,sy} of decoded){
+ if(ready.has(key))continue;
+ const {i,j,list,cols,w,h}=manifest[key];bank[i]??=[];
+ if(list)list.forEach((f,n)=>bank[i][f]={img,x:sx*(2+n%cols*(w+4)),y:sy*(2+Math.floor(n/cols)*(h+4)),w:w*sx,h:h*sy});
+ else bank[i][j]=img
+ }
+ ready.add('preview')
+}
+let inPreview;
+function enterAssets(){
+ if(completeRoom()||ready.has('preview'))return Promise.resolve();
+ if(inPreview)return inPreview;
+ inPreview=loadPiece('preview').catch(()=>Promise.all(startRoom.map(loadPiece))).finally(()=>{inPreview=null});
+ return inPreview
+}
+async function sharpen(){
+ if(navigator.connection?.saveData)return;
+ const queue=[...packs.poses,...startRoom,'pic3-5','pic3-0','pic3-1','pic3-2'];
+ async function worker(){
+ while(queue.length&&mode==='walk'){
+ if(busy){await new Promise(r=>setTimeout(r,200));continue}
+ const key=queue.shift();if(!ready.has(key))try{await loadPiece(key)}catch{}
+ }
+ }
+ await Promise.all([worker(),worker()])
+}
 function loadPiece(key){
  if(pending.has(key))return pending.get(key);
  const spec=manifest[key];
- const job=(async()=>{
- const ac=new AbortController();let timer,url;
- let touch;const timeout=new Promise((_,fail)=>{touch=()=>{clearTimeout(timer);timer=setTimeout(()=>{fail(Error('Timeout '+key));ac.abort()},20000)};touch()});
+ async function attempt(retry){
+ const ac=new AbortController();let timer,url,deadline;
+ const timeout=new Promise((_,fail)=>{
+ const stop=()=>{ac.abort();fail(Error('Timeout '+key))};
+ deadline=setTimeout(stop,key==='preview'?16500:22000);
+ timer=setTimeout(stop,key==='preview'?4300:6500)
+ });
  try{
  await Promise.race([timeout,(async()=>{
- const r=await fetch(spec.file,{signal:ac.signal});
+ const r=await fetch(spec.file,{signal:ac.signal,cache:retry?'reload':'default',priority:key==='preview'?'high':'auto'});
  if(!r.ok)throw Error(spec.file+' '+r.status);
  let blob;
  if(r.body?.getReader){
  const reader=r.body.getReader(),chunks=[];let total=0;
- for(;;){const {done,value}=await reader.read();if(done)break;touch();chunks.push(value);total+=value.length;received.set(key,total)}
+ for(;;){
+ const {done,value}=await reader.read();if(done)break;
+ clearTimeout(timer);timer=setTimeout(()=>ac.abort(),5000);
+ chunks.push(value);total+=value.length;received.set(key,total)
+ }
  blob=new Blob(chunks,{type:'image/webp'})
  }else blob=await r.blob();
- if(ac.signal.aborted)return;
- if(blob.size!==spec.size)throw Error('Incomplete '+spec.file);
- touch();const img=new Image();url=URL.createObjectURL(blob);
+ clearTimeout(timer);
+ if(ac.signal.aborted)throw Error('Cancelled '+key);
+ if(blob.size!==spec.size)throw Error('Incomplete '+key);
+ if(key==='preview')return decodePreview(blob,ac.signal);
+ const img=new Image();url=URL.createObjectURL(blob);
  await new Promise((ok,no)=>{img.onload=ok;img.onerror=()=>no(Error('Image '+spec.file));img.src=url});
  if(ac.signal.aborted)return;
- const {i,j,list,cols,w,h}=spec;
- bank[i]??=[];
+ const {i,j,list,cols,w,h}=spec;bank[i]??=[];
  if(list)list.forEach((frame,n)=>bank[i][frame]={img,x:2+(n%cols)*(w+4),y:2+Math.floor(n/cols)*(h+4),w,h});
  else bank[i][j]=img;
  ready.add(key)
  })()])
- }finally{clearTimeout(timer);if(url)URL.revokeObjectURL(url)}
- })().catch(e=>{pending.delete(key);received.delete(key);throw e});
+ }finally{clearTimeout(timer);clearTimeout(deadline);if(url)URL.revokeObjectURL(url)}
+ }
+ const job=attempt(false).catch(e=>{
+ received.delete(key);
+ if(key==='preview'||!navigator.onLine)throw e;
+ return attempt(true)
+ }).catch(e=>{pending.delete(key);received.delete(key);throw e});
  pending.set(key,job);return job
 }
 function warm(keys){if(!navigator.connection?.saveData)Promise.all(keys.map(loadPiece)).catch(()=>{})}
 async function prepare(kind,done){
  if(busy)return;fx.sync(true);
+ if(kind==='entry'&&completeRoom()){done();return}
  const keys=kind==='base'&&profile.pages.breakfast?[...new Set([...packs.base,...mealSet])]:packs[kind],missing=keys.filter(k=>!ready.has(k));
  if(!missing.length){done();return}
  busy=true;fx.sync(true);toastTime=999;
  const start=performance.now(),size=missing.reduce((n,k)=>n+manifest[k].size,0);
  const progress=()=>{
- const bytes=missing.reduce((n,k)=>n+(ready.has(k)?manifest[k].size:(received.get(k)||0)),0);
+ const activeKeys=kind==="entry"&&!pending.has("preview")?startRoom:missing;const bytes=activeKeys.reduce((n,k)=>n+(ready.has(k)?manifest[k].size:(received.get(k)||0)),0);
  const seconds=Math.floor((performance.now()-start)/1000);
- const title=({meal:'Завтрак',run:'Забег',base:'Альбом'})[kind]||'Квартира';
- say('#notice',title+' · '+Math.min(99,Math.floor(bytes/size*100))+'%'+(seconds>3?' · '+seconds+' с':''))
+ const title=kind==='entry'&&!pending.has('preview')?'Квартира · резервная загрузка':({meal:'Завтрак',run:'Забег',base:'Альбом'})[kind]||'Квартира';
+ say('#notice',title+' · '+Math.min(99,Math.floor(bytes/(activeKeys===missing?size:startRoom.reduce((n,k)=>n+manifest[k].size,0))*100))+'%'+(seconds>3?' · '+seconds+' с':''))
  };
  show('#notice',true);progress();const id=setInterval(progress,160);
  let err;
- try{await Promise.all(missing.map(loadPiece))}catch(e){err=e}
+ try{if(kind==='entry')await enterAssets();else await Promise.all(missing.map(loadPiece))}catch(e){err=e}
  finally{clearInterval(id);busy=false;show('#notice',false);toastTime=0;stamp=null}
  if(err){console.error(err);paused=true;syncSound();panel('Не удалось загрузить сцену','Уже загруженные файлы сохранены. Попробуй ещё раз.',[['Повторить',()=>{show('#sheet',false);paused=false;prepare(kind,done)}],['В меню',home]]);return}
  done()
 }
-setTimeout(()=>warm(common),250);
+$('#walk').addEventListener('pointerdown',()=>{if(!busy&&(walkPreview||profile.won))enterAssets().catch(()=>{})},{passive:true});
 function releaseStick(){axis=0;knob=null;$('#stick i').style.transform=''}
 function change(next){
  mode=next;paused=false;clock=0;stamp=null;rest=0;releaseStick();fx.clear();syncSound();
@@ -1441,7 +1546,7 @@ function begin(){
 function ring(){if(called===null&&clock>=1.42){called=clock;fx.play(lastSpot.first?'t':'v',.76)}}
 function run(restore){
  change('run');s=restore?JSON.parse(JSON.stringify(profile.run)):trial(profile.cat);
- if(restore)profile.cat=s.id;else{press(s);s.paces=racePlan()}
+ if(restore){profile.cat=s.id;setupLane(s)}else{press(s);s.lanes=racePlan()}
  checkpoint()
 }
 function finishRun(){
@@ -1459,12 +1564,12 @@ function beginMeal(to){
 }
 function walk(kitchen=false){
  if(busy)return;if(!profile.won&&!walkPreview){toast('Заверши забег, чтобы открыть квартиру');return}
- prepare(kitchen?'walk':'startRoom',()=>{if(!kitchen)warm(walkSet);w=kitchen?makeWorld(profile.cat):makeWorld(profile.cat,0,515);change('walk');toast('Нажми лапку или выбери «Все действия»')})
+ prepare(kitchen?'walk':'entry',()=>{if(!kitchen)setTimeout(sharpen,120);w=kitchen?makeWorld(profile.cat):makeWorld(profile.cat,0,515);change('walk');toast('Нажми лапку или выбери «Все действия»')})
 }
 function endFilm(){
  if(replaying){replaying=false;w=rememberWorld;openAlbum(backMenu);return}
  if(mode==='wake'){prepare('run',()=>run(false));return}
- if(origin==='walk')prepare('walk',()=>change('walk'));else result()
+ if(origin==='walk')prepare('entry',()=>{change('walk');sharpen()});else result()
 }
 function fireAction(p){
  if(!p||w.act)return;
