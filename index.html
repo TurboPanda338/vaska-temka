@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#123c3c"><link rel="icon" href="data:,"><title>Васька и Тёмка · Утро дома</title>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#123c3c"><link rel="icon" href="data:,"><meta name="game-version" content="2.6"><title>Васька и Тёмка · Утро дома</title>
 <script>if(location.protocol==='https:'&&/tgWebApp/.test(location.href))document.write('<script src="https://telegram.org/js/telegram-web-app.js?65"><\/script>')</script>
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;overscroll-behavior:none;height:100%;overflow:hidden}body{--ink:#143e3d;--gold:#ffce72;--milk:#fff3db;--red:#c34432;color:var(--ink);font:650 16px/1.26 'Segoe UI',system-ui,sans-serif;background:radial-gradient(ellipse at 42% 28%,#386861,#102f32 77%);user-select:none;-webkit-user-select:none}
 [hidden]{display:none!important}main{position:absolute;inset:max(env(safe-area-inset-top),var(--top,0px)) max(env(safe-area-inset-right),var(--right,0px)) max(env(safe-area-inset-bottom),var(--bottom,0px)) max(env(safe-area-inset-left),var(--left,0px));display:grid;place-items:center;container-type:size}
@@ -742,27 +742,39 @@ function pet(g,k,x,y,dir,z,t,clip,u=0,rx={}){
  animate(g,img,p,bank[2][k],t*72+k*237,!k,rx);
  g.restore()
 }
+// The second cat is always in the far lane. Every leg starts at the end of
+// the previous leg, even when the cat is outside the camera. No random spawns.
+function companionTrack(s){
+ const picked=n=>s.visits?.includes(n);
+ const end=[
+   470,790,picked(2)?365:1010,735,430,-172,
+   -192,-145,picked(8)?430:-170,picked(8)?635:-150,
+   picked(11)?345:(picked(8)?452:-152),picked(11)?694:396,
+   853,520,70,-170,picked(16)?475:-162,picked(16)?645:-160,
+   picked(19)?485:344,picked(19)?325:618,-165,
+   -175,-147,picked(23)?515:-165,picked(23)?730:-170,
+   picked(26)?415:-165,picked(26)?108:-165,picked(28)?360:108,
+   picked(28)?733:476,685,326,445
+ ];
+ const i=s.stage,from=i===0?36:end[i-1],to=end[i],span=endFrame(s)+60;
+ const phase=clamp((s.f+60)/(i===5?99:span),0,1);
+ const x=from+(to-from)*smooth(phase);
+ const step=.61*512/30;
+ const ground=(s.travel+s.f+60)*step+x;
+ // Jump when the friend reaches an obstacle, independent of the player's jump.
+ const gap=(676-s.f*512/30)*.61+184-x;
+ const jump=({3:95,5:92,9:133})[obstacles[i]]||0;
+ const arc=jump?clamp((270-gap)/540,0,1):0;
+ return {x,ground,arc,rise:jump*4*arc*(1-arc),chase:(i===11||i===28)&&!!picked(i)&&x>250}
+}
 function companion(g,b,d,s){
- const f=s.f+60,t=s.clock,k=1-s.id,i=s.stage;
- if([0,5,14,20,30].includes(i)||s.visits?.includes(i)){
- const prog=f/(endFrame(s)+60);
- const perch=i===5||i===20;
- if([8,19,26].includes(i)){
- const px=184+(39.6-s.f)*10.41;
- shadow(g,px,305,84);
- pet(g,k,px,300+60*(1-Math.sin(Math.PI*prog)),1,.44,t,1,Math.sin(prog*Math.PI),{ear:1.04,up:1});
- return
- }
- if(perch){
- const x=i===5?970-prog*790:970-prog*1220;
- shadow(g,x,286,80);pet(g,k,x,286,-1,.43,t,6,1,{ear:.6*Math.sin(t*5),up:.4})
- }else{
- const x=-130+prog*1190;
- const arc=[2,11,28].includes(i)?Math.max(0,1-((prog-.58)/.24)**2):0;
- shadow(g,x,298,95);pet(g,k,x,298-146*arc,1,.46,t,arc?-2:-1,arc?25+31*(prog-.34)/.48:x/7.85,{ear:.25});
- if([11,28].includes(i)&&prog>.31&&prog<.64&&!s.queued)paw(g,x,110-55*arc,20)
- }
- }
+ const {x,ground,arc,rise,chase}=companionTrack(s);
+ if(x< -142||x>1050)return;
+ const z=.448,base=292,t=s.clock,k=1-s.id;
+ shadow(g,x,base+2,91-rise*.21);
+ if(rise>0)pet(g,k,x,base-rise,1,z,t,-2,19+38*arc,{ear:.29});
+ else pet(g,k,x,base,1,z,t,-1,ground/(z*512/30),{ear:.2*Math.sin(t*4)});
+ if(chase&&s.f>=-32&&s.f<20&&!s.queued)paw(g,x,118,20)
 }
 function paw(g,x,y,r=26){
  g.save();g.translate(x,y);g.scale(r/26,r/26);g.shadowColor='#43200d70';g.shadowBlur=6;dot(g,0,0,26,26,'#fffae9');g.shadowBlur=0;dot(g,0,0,23,23,'#bc4635');dot(g,0,6,10,7,'#fff1c8');
@@ -1396,7 +1408,7 @@ function turn(dt){
  rest-=1/rate(s);const prev={air:s.air,status:s.status,bag:s.bag,touched:s.touched,until:s.until};
  advance(s,data.hit);afterStep(s,prev,fx.play);if(!prev.bag&&s.bag&&!s.id)unlock('bag');
  if(s.f===-60){checkpoint();if(s.stage===25)warm(mealSet)}
- if([11,28].includes(s.stage)&&s.visits?.includes(s.stage)&&s.f===62&&s.platform===0){unlock('chase');fx.play('t',.6)}
+ if([11,28].includes(s.stage)&&s.visits?.includes(s.stage)&&s.f===62&&s.platform===0){unlock('chase');fx.play(s.id?'v':'t',.6)}
  if(s.f===-21&&[5,14,20].includes(s.stage))fx.play(s.id?'v':'t',.5);
  if(s.status!=='run'){finishRun();return}
  }
@@ -1422,7 +1434,7 @@ function draw(){
  const stairs=s.stage===4&&!s.id&&s.f< -4&&!s.air;
  if(room(s.stage)!==1&&!s.climb)aux=stairs?(s.stairs?'Лестница ✓':'На лестницу'):room(s.stage)===2?(s.bird?'Выключить ТВ':'Включить ТВ'):(s.computer?'Погасить экран':'Компьютер');
  const kind=obstacles[s.stage];
- if(s.visits?.includes(s.stage)&&[11,28].includes(s.stage)&&s.f<20)msg='Догоняй! Прыгай за другом';else if(s.stage===0&&s.f< -10)msg='Коснись экрана для прыжка';
+ if(companionTrack(s).chase&&s.f<20)msg='Догоняй! Прыгай за другом';else if(s.stage===0&&s.f< -10)msg='Коснись экрана для прыжка';
  else if(stairs)msg='Васька умеет карабкаться';
  else if(s.stage===5&&s.f<40)msg=s.bag?'Шур-шур!':'Кто спрячется в пакете?';
  else if(kind===2&&s.f<35)msg=s.id?'Тёмке нельзя рыбу!':'Ваське можно рыбу';
