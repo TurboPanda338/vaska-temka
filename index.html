@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#123c3c"><link rel="icon" href="data:,"><meta name="game-version" content="3.2"><title>Васька и Тёмка · Утро дома</title>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#123c3c"><link rel="icon" href="data:,"><meta name="game-version" content="3.3"><title>Васька и Тёмка · Утро дома</title>
 <script>if(location.protocol==='https:'&&/tgWebApp/.test(location.href))document.write('<script src="https://telegram.org/js/telegram-web-app.js?65"><\/script>')</script>
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;overscroll-behavior:none;height:100%;overflow:hidden}body{--ink:#143e3d;--gold:#ffce72;--milk:#fff3db;--red:#c34432;color:var(--ink);font:650 16px/1.26 'Segoe UI',system-ui,sans-serif;background:radial-gradient(ellipse at 42% 28%,#386861,#102f32 77%);user-select:none;-webkit-user-select:none}
 [hidden]{display:none!important}main{position:absolute;inset:max(env(safe-area-inset-top),var(--top,0px)) max(env(safe-area-inset-right),var(--right,0px)) max(env(safe-area-inset-bottom),var(--bottom,0px)) max(env(safe-area-inset-left),var(--left,0px));display:grid;place-items:center;container-type:size}
@@ -64,7 +64,34 @@ h2{font:bold clamp(23px,4cqh,36px)/1.07 Georgia;margin:0 0 11px}p{margin:6px aut
 }
 /* Compact Telegram webviews: the track owns the available viewport. */
 #raceFace,#points,#bonus{display:none}
-@container(max-aspect-ratio:1/1) and (max-width:760px), (min-aspect-ratio:1/1) and (max-height:540px){
+ #play:where([data-phone=portrait],[data-phone=landscape])[data-mode=run]{--compact:1;width:100cqw;height:100cqh;gap:0;display:grid;grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;background:linear-gradient(155deg,#20534d,#103536);isolation:isolate}
+ #play:where([data-phone=portrait],[data-phone=landscape])[data-mode=run][hidden]{display:none!important}
+ #play:where([data-phone=portrait],[data-phone=landscape])[data-mode=run] canvas{height:100%;width:100%;aspect-ratio:auto;border-radius:0}
+ #play:where([data-phone=portrait],[data-phone=landscape])[data-mode=run] #stage{min-height:0;min-width:0;touch-action:none}
+ #play:where([data-phone=portrait],[data-phone=landscape])[data-mode=run] #status{min-width:0;color:#ffefd1;white-space:nowrap;letter-spacing:-.02em}
+ #play:where([data-phone=portrait],[data-phone=landscape])[data-mode=run] #pause{height:44px;width:44px;border-radius:50%;font-size:21px;line-height:1}
+ #play:where([data-phone=portrait],[data-phone=landscape])[data-mode=run] #points{display:flex;align-items:center;gap:6px;color:#ffdc91;font-weight:800;white-space:nowrap}
+ #points svg{width:20px;height:20px;fill:currentColor}
+ #play:where([data-phone=portrait],[data-phone=landscape])[data-mode=run] #bonus:not(:empty){display:block;position:absolute;top:10px;right:10px;pointer-events:none;background:#15413ef2;border-radius:18px;padding:6px 12px;color:#ffe4a3;font-size:14px}
+ #play:where([data-phone=portrait],[data-phone=landscape])[data-mode=run] #msg{font-weight:750;line-height:1.15;z-index:1}
+ #play:where([data-phone=portrait],[data-phone=landscape])[data-mode=run] footer button{font-weight:800;flex:none;border-radius:24px}
+ #play:where([data-phone=portrait],[data-phone=landscape])[data-mode=run] #jump:before{content:'';display:block;width:.62em;height:.62em;border:solid currentColor;border-width:3px 3px 0 0;transform:translateY(.16em) rotate(-45deg)}
+/* Separate queries for WebKit versions without container lists. */
+@container(max-aspect-ratio:1/1) and (max-width:760px){
+ #play[data-mode=run]{--compact:1;width:100cqw;height:100cqh;gap:0;display:grid;grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;background:linear-gradient(155deg,#20534d,#103536);isolation:isolate}
+ #play[data-mode=run][hidden]{display:none!important}
+ #play[data-mode=run] canvas{height:100%;width:100%;aspect-ratio:auto;border-radius:0}
+ #play[data-mode=run] #stage{min-height:0;min-width:0;touch-action:none}
+ #play[data-mode=run] #status{min-width:0;color:#ffefd1;white-space:nowrap;letter-spacing:-.02em}
+ #play[data-mode=run] #pause{height:44px;width:44px;border-radius:50%;font-size:21px;line-height:1}
+ #play[data-mode=run] #points{display:flex;align-items:center;gap:6px;color:#ffdc91;font-weight:800;white-space:nowrap}
+ #points svg{width:20px;height:20px;fill:currentColor}
+ #play[data-mode=run] #bonus:not(:empty){display:block;position:absolute;top:10px;right:10px;pointer-events:none;background:#15413ef2;border-radius:18px;padding:6px 12px;color:#ffe4a3;font-size:14px}
+ #play[data-mode=run] #msg{font-weight:750;line-height:1.15;z-index:1}
+ #play[data-mode=run] footer button{font-weight:800;flex:none;border-radius:24px}
+ #play[data-mode=run] #jump:before{content:'';display:block;width:.62em;height:.62em;border:solid currentColor;border-width:3px 3px 0 0;transform:translateY(.16em) rotate(-45deg)}
+}
+@container(min-aspect-ratio:1/1) and (max-height:540px){
  #play[data-mode=run]{--compact:1;width:100cqw;height:100cqh;gap:0;display:grid;grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;background:linear-gradient(155deg,#20534d,#103536);isolation:isolate}
  #play[data-mode=run][hidden]{display:none!important}
  #play[data-mode=run] canvas{height:100%;width:100%;aspect-ratio:auto;border-radius:0}
@@ -860,18 +887,21 @@ const strideUnit=.61*512/30;
 const backX=-88,frontX=500;
 const canPass=i=>i>=0&&i<lastStage&&route[i].length===2&&![5,15,21].includes(i);
 function racePlan(){
- const chances=route.map((_,i)=>i).filter(canPass);
- let next=chances[Math.floor(Math.random()*3)],front=false;
- return route.map((row,i)=>{
-  if(i===next){
-   front=!front;
-   // Randomise by available stretch instead of repeating the same room entrances.
-   const later=chances.filter(n=>n>=i+2&&n<=i+7&&n<29);
-   const roll=Math.random();
-   next=later[Math.min(later.length-1,roll<.29?0:roll<.63?1:roll<.88?2:3)]
+ // A pass needs a clear stretch and at least one full stretch to settle.
+ const options=route.map((_,i)=>i).filter(i=>i<=29&&canPass(i));
+ const plans=[],count=[5,7,9][Math.floor(Math.random()*3)];
+ function choose(path,last){
+  if(path.length===count){if(last>=23)plans.push(path);return}
+  for(const n of options){
+   if(n<last+2||n>last+8||(!path.length&&n>4))continue;
+   if(n+2*(count-path.length-1)>29)break;
+   choose([...path,n],n)
   }
-  return i>=29||front?frontX:backX
- })
+ }
+ choose([],-2);
+ const selected=new Set(plans[Math.floor(Math.random()*plans.length)]);
+ let front=false;
+ return route.map((_,i)=>{if(selected.has(i))front=!front;return front?frontX:backX})
 }
 function setupLane(s){
  if(!s.lanes)s.lanes=racePlan();
@@ -911,8 +941,8 @@ function lane(s,i=s.stage){
 }
 // [start of acceleration, end, takeoff, landing, apex height, ramp fraction].
 // Leave a running stride between the early yield and the obstacle.
-const surge=[[-60,32,-48,26,252,.24],[-31,51,-22,44,255,.27],[-7,78,2,71,252,.29]];
-const yieldLead=[[-60,20,-58,17,265,.2],[-18,68,-14,63,263,.26],[-1,84,3,81,263,.25]];
+const surge=[[-45,20,-42,19,250,.27],[-20,41,-16,40,255,.28],[4,71,7,67,252,.29]];
+const yieldLead=[[-59,20,-53,13,265,.26],[-15,62,-10,57,263,.26],[1,82,8,76,263,.29]];
 function passProfile(l){return (l.to===frontX?surge:yieldLead)[l.style%3]}
 function laneMix(f,l){
  const [a,b,,,,r]=passProfile(l),t=clamp((f-a)/(b-a),0,1);
@@ -928,7 +958,7 @@ function passingJump(s,l){
   start=34;end=82;height=obstacles[s.stage]===9?143:99
  }
  const arc=clamp((s.f-start)/(end-start),0,1);
- return {rise:4*height*arc*(1-arc)*(1+.54*(2*arc-1)**4),arc,air:arc>0&&arc<1,deck:0}
+ return {rise:4*height*arc*(1-arc)*(1+.96*(2*arc-1)**4),arc,air:arc>0&&arc<1,deck:0}
 }
 function companionTrack(s){
  const l=lane(s),{from,to,style,pass}=l;
@@ -1528,11 +1558,39 @@ async function decodePreview(blob,signal){
  ready.add('preview')
 }
 let inPreview;
+// Give the compact bundle a head start. Never block on a stalled transfer
+// if the equivalent sheets are already available.
+function firstReady(primary,backup,delay){
+ return new Promise((resolve,reject)=>{
+  let started=false,finished=false,errors=0;
+  const timer=setTimeout(beginBackup,delay);
+  function done(){clearTimeout(timer);finished=true;resolve()}
+  function failed(e){if(++errors===2)reject(e);else beginBackup()}
+  function beginBackup(){
+   if(started||finished)return;
+   started=true;clearTimeout(timer);
+   Promise.resolve().then(backup).then(done,failed)
+  }
+  primary.then(done,failed)
+ })
+}
 function enterAssets(){
  if(completeRoom()||ready.has('preview'))return Promise.resolve();
  if(inPreview)return inPreview;
- inPreview=loadPiece('preview').catch(()=>Promise.all(startRoom.map(loadPiece))).finally(()=>{inPreview=null});
+ inPreview=firstReady(loadPiece('preview'),()=>Promise.all(startRoom.map(loadPiece)),2800)
+  .finally(()=>{inPreview=null});
  return inPreview
+}
+function fetchScene(kind,missing){
+ if(kind==='entry')return enterAssets();
+ const load=keys=>Promise.all(keys.map(loadPiece));
+ if(!['wake','two','run'].includes(kind))return load(missing);
+ const covered=missing.filter(k=>startRoom.includes(k));
+ const required=missing.filter(k=>!startRoom.includes(k));
+ // Only use a preview for sheets present in that bundle.
+ const cats=!covered.length||ready.has('preview')?Promise.resolve():
+  firstReady(load(covered),()=>loadPiece('preview'),2300);
+ return Promise.all([cats,load(required)])
 }
 async function sharpen(){
  if(navigator.connection?.saveData)return;
@@ -1549,11 +1607,11 @@ function loadPiece(key){
  if(pending.has(key))return pending.get(key);
  const spec=manifest[key];
  async function attempt(retry){
- const ac=new AbortController();let timer,url,deadline;
+ const ac=new AbortController();let timer,url,deadline,stop;
  const timeout=new Promise((_,fail)=>{
- const stop=()=>{ac.abort();fail(Error('Timeout '+key))};
- deadline=setTimeout(stop,key==='preview'?16500:22000);
- timer=setTimeout(stop,key==='preview'?4300:6500)
+ stop=()=>{ac.abort();fail(Error('Timeout '+key))};
+ deadline=setTimeout(stop,15000);
+ timer=setTimeout(stop,retry?5200:3600)
  });
  try{
  await Promise.race([timeout,(async()=>{
@@ -1564,7 +1622,7 @@ function loadPiece(key){
  const reader=r.body.getReader(),chunks=[];let total=0;
  for(;;){
  const {done,value}=await reader.read();if(done)break;
- clearTimeout(timer);timer=setTimeout(()=>ac.abort(),5000);
+ clearTimeout(timer);timer=setTimeout(stop,retry?5200:3600);
  chunks.push(value);total+=value.length;received.set(key,total)
  }
  blob=new Blob(chunks,{type:'image/webp'})
@@ -1599,14 +1657,14 @@ async function prepare(kind,done){
  busy=true;fx.sync(true);toastTime=999;
  const start=performance.now(),size=missing.reduce((n,k)=>n+manifest[k].size,0);
  const progress=()=>{
- const activeKeys=kind==="entry"&&!pending.has("preview")?startRoom:missing;const bytes=activeKeys.reduce((n,k)=>n+(ready.has(k)?manifest[k].size:(received.get(k)||0)),0);
+ const activeKeys=kind==='entry'&&!pending.has('preview')?startRoom:missing;const bytes=activeKeys.reduce((n,k)=>n+(ready.has(k)?manifest[k].size:(received.get(k)||0)),0);
  const seconds=Math.floor((performance.now()-start)/1000);
- const title=kind==='entry'&&!pending.has('preview')?'Квартира · резервная загрузка':({meal:'Завтрак',run:'Забег',base:'Альбом'})[kind]||'Квартира';
+ const title=seconds>=3&&['entry','wake','two','run'].includes(kind)?'Загружаем квартиру':({meal:'Завтрак',run:'Забег',base:'Альбом'})[kind]||'Квартира';
  say('#notice',title+' · '+Math.min(99,Math.floor(bytes/(activeKeys===missing?size:startRoom.reduce((n,k)=>n+manifest[k].size,0))*100))+'%'+(seconds>3?' · '+seconds+' с':''))
  };
  show('#notice',true);progress();const id=setInterval(progress,160);
  let err;
- try{if(kind==='entry')await enterAssets();else await Promise.all(missing.map(loadPiece))}catch(e){err=e}
+ try{await fetchScene(kind,missing)}catch(e){err=e}
  finally{clearInterval(id);busy=false;show('#notice',false);toastTime=0;stamp=null}
  if(err){console.error(err);paused=true;syncSound();panel('Не удалось загрузить сцену','Уже загруженные файлы сохранены. Попробуй ещё раз.',[['Повторить',()=>{show('#sheet',false);paused=false;prepare(kind,done)}],['В меню',home]]);return}
  done()
@@ -1623,6 +1681,10 @@ function change(next){
 }
 // A resize never alters collision coordinates or race timing.
 function fit(){
+ const bounds=document.querySelector('main').getBoundingClientRect();
+ const layout=mode!=='run'?'':bounds.width<=bounds.height&&bounds.width<=760?'portrait':bounds.width>bounds.height&&bounds.height<=540?'landscape':'';
+ const play=$('#play');
+ if(play.dataset.phone!==layout)play.dataset.phone=layout;
  const box=canvas.getBoundingClientRect(),css=getComputedStyle($('#play'));
  const small=mode==='run'&&css.getPropertyValue('--compact').trim()==='1'&&box.width>0&&box.height>0;
  canvas.compact=small;canvas.tall=small&&css.getPropertyValue('--tall').trim()==='1';
@@ -1675,7 +1737,9 @@ function raceCue(state,kind){
  el.classList.add('preview')
 }
 
-new ResizeObserver(fit).observe(canvas);
+const sizing=new ResizeObserver(fit);
+sizing.observe(canvas);sizing.observe(document.querySelector('main'));
+window.addEventListener('resize',()=>requestAnimationFrame(fit));
 function panel(title,body,actions){
  say('#title',title);say('#desc',body);const el=$('#options');el.replaceChildren();let j=0;
  for(const [name,fn] of actions){const b=document.createElement('button');b.textContent=name;b.onclick=fn;if(!j++)b.className='hot';el.append(b)}
