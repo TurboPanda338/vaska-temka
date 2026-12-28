@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#123c3c"><link rel="icon" href="data:,"><meta name="game-version" content="3.1"><title>Васька и Тёмка · Утро дома</title>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#123c3c"><link rel="icon" href="data:,"><meta name="game-version" content="3.2"><title>Васька и Тёмка · Утро дома</title>
 <script>if(location.protocol==='https:'&&/tgWebApp/.test(location.href))document.write('<script src="https://telegram.org/js/telegram-web-app.js?65"><\/script>')</script>
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;overscroll-behavior:none;height:100%;overflow:hidden}body{--ink:#143e3d;--gold:#ffce72;--milk:#fff3db;--red:#c34432;color:var(--ink);font:650 16px/1.26 'Segoe UI',system-ui,sans-serif;background:radial-gradient(ellipse at 42% 28%,#386861,#102f32 77%);user-select:none;-webkit-user-select:none}
 [hidden]{display:none!important}main{position:absolute;inset:max(env(safe-area-inset-top),var(--top,0px)) max(env(safe-area-inset-right),var(--right,0px)) max(env(safe-area-inset-bottom),var(--bottom,0px)) max(env(safe-area-inset-left),var(--left,0px));display:grid;place-items:center;container-type:size}
@@ -878,7 +878,15 @@ function setupLane(s){
  // A 2.8 save stores old absolute lane positions.
  if(!s.styles){
   s.lanes=s.lanes.map(x=>x>184?frontX:backX);
-  s.styles=route.map(()=>Math.floor(Math.random()*12))
+  let last=[-1,-1];
+  s.styles=route.map((to,i)=>{
+   let type=Math.floor(Math.random()*3),dir=Number(to===frontX);
+   if(to!==(s.lanes[i-1]??backX)){
+    if(last[dir]===type)type=(type+1+Math.floor(Math.random()*2))%3;
+    last[dir]=type
+   }
+   return type+3*Math.floor(Math.random()*4)
+  })
  }
 }
 function paceStep(s){
@@ -901,29 +909,32 @@ function lane(s,i=s.stage){
  const from=s.lanes?.[i-1]??backX,to=s.lanes?.[i]??frontX,style=s.styles?.[i]??0;
  return {from,to,pass:from!==to,style,i}
 }
-// Cross on the flat stretches, with one continuous jump over the floor obstacle.
-function laneMix(f,style){
- const start=-10+style%4*2;
- const t=clamp((f-start)/(83-start),0,1),r=.235;
+// [start of acceleration, end, takeoff, landing, apex height, ramp fraction].
+// Leave a running stride between the early yield and the obstacle.
+const surge=[[-60,32,-48,26,252,.24],[-31,51,-22,44,255,.27],[-7,78,2,71,252,.29]];
+const yieldLead=[[-60,20,-58,17,265,.2],[-18,68,-14,63,263,.26],[-1,84,3,81,263,.25]];
+function passProfile(l){return (l.to===frontX?surge:yieldLead)[l.style%3]}
+function laneMix(f,l){
+ const [a,b,,,,r]=passProfile(l),t=clamp((f-a)/(b-a),0,1);
  return (t<r?t*t/(2*r):t>1-r?1-r-(1-t)**2/(2*r):t-r/2)/(1-r)
 }
 function camera(s){
- const {from,to,style}=lane(s);
- const u=laneMix(s.f,style);
- return 213*((from===backX?1-u:0)+(to===backX?u:0))
+ const l=lane(s),u=laneMix(s.f,l);
+ return 213*((l.from===backX?1-u:0)+(l.to===backX?u:0))
 }
 function passingJump(s,l){
- const mid=(83-10+l.style%4*2)/2+(l.to===frontX?-2:0);
- const span=44;
- const arc=clamp((s.f-mid+span)/(span+Math.min(span,84-mid)),0,1);
- const height=(l.to===frontX?252:265)+(l.style%3)*2;
- return {rise:height*4*arc*(1-arc)*(1+.43*(2*arc-1)**2),arc,air:arc>0&&arc<1,deck:0}
+ let [,,start,end,height]=passProfile(l);
+ if(l.to===backX&&l.style%3===0&&s.f>=34){
+  start=34;end=82;height=obstacles[s.stage]===9?143:99
+ }
+ const arc=clamp((s.f-start)/(end-start),0,1);
+ return {rise:4*height*arc*(1-arc)*(1+.54*(2*arc-1)**4),arc,air:arc>0&&arc<1,deck:0}
 }
 function companionTrack(s){
  const l=lane(s),{from,to,style,pass}=l;
  const swing=Math.sin(Math.PI*(s.f+60)/(endFrame(s)+60))**2;
  const drift=pass?0:(from===backX?[-6,8,12][style%3]:[-36,54,112,85][style%4])*swing;
- const x=from+(to-from)*laneMix(s.f,style)+drift,ground=(s.travel+s.f+60)*strideUnit+x;
+ const x=from+(to-from)*laneMix(s.f,l)+drift,ground=(s.travel+s.f+60)*strideUnit+x;
  if(pass)return {x,ground,...passingJump(s,l),pass,chase:false};
   // Locate the friend in track coordinates, including the previous and next rooms.
  let i=s.stage,f=s.f+(x-184)/strideUnit;
@@ -949,7 +960,7 @@ function companion(g,b,d,s){
  const {x,ground,arc,rise,chase,air,deck,pass}=companionTrack(s);
  const z=.38,base=282+(pass?0:deck*.25),t=s.clock,k=1-s.id;
  shadow(g,x,base-deck+2,79-Math.max(0,rise-deck)*.2);
- pet(g,k,x,base-rise,1,z,t,air?-2:-1,air?19+38*arc:ground/(z*512/30),{ear:.27*Math.sin(t*5)});
+ pet(g,k,x,base-rise,1,z,t,air?-2:-1,air?24+32*arc:ground/(z*512/30),{ear:.27*Math.sin(t*5)});
  if(chase&&s.f>=-32&&s.f<20&&!s.queued)paw(g,x,Math.max(58,base-rise-123),19)
 }
 function paw(g,x,y,r=26){
